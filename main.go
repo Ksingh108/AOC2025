@@ -12,56 +12,61 @@ func main() {
 	// Open the input file containing dial instructions
 	file, err := os.Open("safe combo.txt")
 	if err != nil {
-		// Print error if file cannot be opened
-		fmt.Println("Error opening file:", err)
+		fmt.Println("Error opening file: ", err)
 		return
 	}
-	defer file.Close() // Ensure file is closed after processing
+	defer file.Close()
 
-	// Create a scanner to read the file line by line
+	// Read all instructions from file
+	var instructions []string
 	scanner := bufio.NewScanner(file)
-	dial := 50     // Initial dial position
-	zeroCount := 0 // Counter for how many times dial lands on 0
-
-	// Process each line in the input file
 	for scanner.Scan() {
-		line := strings.TrimSpace(scanner.Text()) // Remove leading/trailing whitespace
-		if line == "" {
-			continue // Skip empty lines
+		line := strings.TrimSpace(scanner.Text())
+		if line != "" {
+			instructions = append(instructions, line)
 		}
-		dir := line[0]                                          // First character is direction ('L' or 'R')
-		steps, err := strconv.Atoi(strings.TrimSpace(line[1:])) // Parse number of steps
+	}
+
+	// Call the function to count zero crossings
+	result := CountZeroCrossings(instructions)
+	fmt.Println("Number of times the dial landed/passed on 0: ", result)
+}
+
+// CountZeroCrossings calculates how many times the dial points at 0 given a start and a list of instructions
+func CountZeroCrossings(instructions []string) int {
+	dial := 50
+	zeroCount := 0
+	for _, line := range instructions {
+		dir := line[0]
+		steps, err := strconv.Atoi(strings.TrimSpace(line[1:]))
 		if err != nil {
-			// Print error for invalid line format
-			fmt.Println("Invalid line:", line)
 			continue
 		}
-
-		// Adjust dial position based on direction
-		if dir == 'L' {
-			dial = (dial - steps) % 100 // Turn dial left
-			if dial < 0 {
-				dial += 100 // Ensure dial stays within 0-99
+		passes := 0
+		switch dir {
+		case 'L':
+			first := dial % 100
+			if first == 0 {
+				first = 100 // skip starting position
 			}
-		} else if dir == 'R' {
-			dial = (dial + steps) % 100 // Turn dial right
-		} else {
-			// Print error for invalid direction
-			fmt.Println("Invalid direction:", dir)
-			continue
+			if steps >= first {
+				passes = 1 + (steps-first)/100
+			}
+			dial = (dial - steps) % 100
+			if dial < 0 {
+				dial += 100
+			}
+		case 'R':
+			first := (100 - dial) % 100
+			if first == 0 {
+				first = 100 // skip starting position
+			}
+			if steps >= first {
+				passes = 1 + (steps-first)/100
+			}
+			dial = (dial + steps) % 100
 		}
-
-		// Check if dial lands on 0
-		if dial == 0 {
-			zeroCount++
-		}
+		zeroCount += passes
 	}
-
-	// Check for scanner errors after reading file
-	if err := scanner.Err(); err != nil {
-		fmt.Println("Error reading file:", err)
-	}
-
-	// Output the result
-	fmt.Println("Number of times the dial landed on 0:", zeroCount)
+	return zeroCount
 }
